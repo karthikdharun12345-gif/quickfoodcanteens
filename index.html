@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuickBite – Pre-Order Your Meal</title>
+  <script src="[cdn.jsdelivr.net](https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js)"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #ff6b35;
+      --primary-dark: #e8531f;
+      --secondary: #2d3748;
+      --accent: #48bb78;
+      --bg: #f7fafc;
+      --card: #ffffff;
+      --text: #2d3748;
+      --muted: #718096;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .logo span { color: var(--secondary); }
+
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+
+    .cart-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 8px 18px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background .2s;
+    }
+
+    .cart-btn:hover { background: var(--primary-dark); }
+
+    .cart-count {
+      background: #fff;
+      color: var(--primary);
+      border-radius: 50%;
+      width: 20px; height: 20px;
+      font-size: .75rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #ff6b35 0%, #f7c59f 100%);
+      padding: 60px 24px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .hero h1 { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 800; margin-bottom: 12px; }
+    .hero p { font-size: 1.1rem; opacity: .9; max-width: 500px; margin: 0 auto 28px; }
+
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .step {
+      background: rgba(255,255,255,.2);
+      border-radius: 50px;
+      padding: 8px 18px;
+      font-size: .88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-num {
+      background: #fff;
+      color: var(--primary);
+      border-radius: 50%;
+      width: 22px; height: 22px;
+      font-size: .75rem;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── TIME SLOT ── */
+    .slot-section {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 28px;
+      border: 1px solid var(--border);
+    }
+
+    .slots-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .slot-btn {
+      border: 2px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--text);
+      transition: all .2s;
+    }
+
+    .slot-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .slot-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .slot-btn.full { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+
+    /* ── MENU ── */
+    .category-filter {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .cat-btn {
+      border: 2px solid var(--border);
+      background: var(--card);
+      border-radius: 50px;
+      padding: 6px 18px;
+      cursor: pointer;
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all .2s;
+    }
+
+    .cat-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .cat-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .menu-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .menu-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+
+    .menu-img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      background: linear-gradient(135deg, #ffecd2, #fcb69f);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+    }
+
+    .menu-body { padding: 14px; }
+    .menu-name { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .menu-desc { font-size: .82rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+
+    .menu-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .price { font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+
+    .add-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    .add-btn:hover { background: var(--primary-dark); }
+
+    .qty-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      background: var(--border);
+      border: none;
+      border-radius: 6px;
+      width: 28px; height: 28px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s;
+    }
+
+    .qty-btn:hover { background: var(--primary); color: #fff; }
+    .qty-num { font-weight: 700; min-width: 20px; text-align: center; }
+
+    /* ── MODALS / OVERLAY ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .modal-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px; right: 16px;
+      background: var(--border);
+      border: none;
+      border-radius: 50%;
+      width: 32px; height: 32px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── CART ── */
+    .cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cart-item-name { font-weight: 600; font-size: .95rem; }
+    .cart-item-price { color: var(--primary); font-weight: 700; }
+
+    .cart-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px solid var(--border);
+    }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 16px; }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: .9rem;
+      margin-bottom: 6px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+
+    .submit-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background .2s;
+    }
+
+    .submit-btn:hover { background: var(--primary-dark); }
+
+    /* ── QR SUCCESS ── */
+    .qr-section { text-align: center; }
+
+    .qr-section h2 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .qr-section p { color: var(--muted); font-size: .9rem; margin-bottom: 20px; }
+
+    #qrCanvas { margin: 0 auto 20px; display: block; }
+
+    .order-info {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: left;
+      margin-bottom: 20px;
+      font-size: .9rem;
+    }
+
+    .order-info div { padding: 4px 0; }
+    .order-info strong { color: var(--primary); }
+
+    .order-id {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--secondary);
+      letter-spacing: 2px;
+      font-family: monospace;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50px;
+      padding: 4px 14px;
+      font-size: .82rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    /* ── CANTEEN SCANNER ── */
+    .scanner-section { padding: 40px 20px; text-align: center; }
+
+    .scanner-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 2px dashed var(--border);
+      padding: 40px 24px;
+      max-width: 400px;
+      margin: 0 auto 24px;
+    }
+
+    .scan-icon { font-size: 4rem; margin-bottom: 12px; }
+
+    .scan-input-group { display: flex; gap: 8px; margin-top: 20px; }
+
+    .scan-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .scan-input:focus { border-color: var(--primary); }
+
+    .scan-btn {
+      background: var(--secondary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    .scan-btn:hover { background: #1a202c; }
+
+    .scanned-order {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 2px solid var(--accent);
+      padding: 24px;
+      max-width: 400px;
+      margin: 0 auto;
+      display: none;
+    }
+
+    .scanned-order h3 { color: var(--accent); font-size: 1.2rem; margin-bottom: 12px; }
+
+    .scanned-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .9rem;
+    }
+
+    .mark-ready-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: background .2s;
+    }
+
+    .mark-ready-btn:hover { background: #38a169; }
+
+    /* ── TABS ── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .tab-bar {
+      display: flex;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 100;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px 0 8px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: color .2s;
+    }
+
+    .tab .tab-icon { font-size: 1.3rem; }
+    .tab.active { color: var(--primary); }
+
+    .page-content { padding-bottom: 80px; }
+
+    /* ── EMPTY STATES ── */
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    .empty .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--secondary);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 50px;
+      font-size: .9rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: all .3s;
+      z-index: 999;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 480px) {
+      .menu-grid { grid-template-columns: 1fr 1fr; }
+      .hero { padding: 40px 16px; }
+      .modal { padding: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">🍔 <span>Quick</span>Bite</div>
+  <div class="nav-actions">
+    <button class="cart-btn" onclick="openCart()">
+      🛒 Cart <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</nav>
+
+<!-- TAB PAGES -->
+<div class="page active page-content" id="page-order">
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Order Ahead, Skip the Queue 🚀</h1>
+    <p>Pre-order your meal, pick a time slot, and collect with a QR code — no waiting!</p>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span> Choose Items</div>
+      <div class="step"><span class="step-num">2</span> Pick Time Slot</div>
+      <div class="step"><span class="step-num">3</span> Get QR Code</div>
+      <div class="step"><span class="step-num">4</span> Scan & Collect</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- TIME SLOT -->
+    <div class="slot-section">
+      <div class="section-title">⏰ Select Pickup Time Slot</div>
+      <div class="slots-grid" id="slotsGrid"></div>
+    </div>
+
+    <!-- CATEGORY FILTER -->
+    <div class="section-title">🍽️ Menu</div>
+    <div class="category-filter" id="categoryFilter"></div>
+
+    <!-- MENU GRID -->
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+</div>
+
+<!-- MY ORDERS PAGE -->
+<div class="page page-content" id="page-orders">
+  <div class="container">
+    <div class="section-title">📋 My Orders</div>
+    <div id="myOrdersList"></div>
+  </div>
+</div>
+
+<!-- CANTEEN PAGE -->
+<div class="page page-content" id="page-canteen">
+  <div class="container">
+    <div class="section-title">🏪 Canteen Scanner</div>
+    <div class="scanner-section">
+      <div class="scanner-box">
+        <div class="scan-icon">📲</div>
+        <div style="font-weight:700;font-size:1.1rem;margin-bottom:8px;">Scan or Enter Order ID</div>
+        <div style="color:var(--muted);font-size:.88rem;">Enter the Order ID from the customer's QR code to view and confirm their order.</div>
+        <div class="scan-input-group">
+          <input class="scan-input" id="scanInput" placeholder="e.g. QB-00042" maxlength="10" />
+          <button class="scan-btn" onclick="lookupOrder()">Check</button>
+        </div>
+      </div>
+      <div class="scanned-order" id="scannedOrder"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM TAB BAR -->
+<div class="tab-bar">
+  <button class="tab active" onclick="switchTab('order', this)">
+    <span class="tab-icon">🍔</span> Order
+  </button>
+  <button class="tab" onclick="switchTab('orders', this)">
+    <span class="tab-icon">📋</span> My Orders
+  </button>
+  <button class="tab" onclick="switchTab('canteen', this)">
+    <span class="tab-icon">🏪</span> Canteen
+  </button>
+</div>
+
+<!-- CART MODAL -->
+<div class="overlay" id="cartOverlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeCart()">✕</button>
+    <div class="modal-title">🛒 Your Cart</div>
+    <div id="cartItems"></div>
+    <div id="cartFooter"></div>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="overlay" id="checkoutOverlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeCheckout()">✕</button>
+    <div class="modal-title">📝 Your Details</div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="userName" placeholder="e.g. Rahul Sharma" />
+    </div>
+    <div class="form-group">
+      <label>Student / Employee ID</label>
+      <input type="text" id="userId" placeholder="e.g. STU2024001" />
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="tel" id="userPhone" placeholder="e.g. 9876543210" />
+    </div>
+    <div class="form-group">
+      <label>Pickup Time Slot</label>
+      <input type="text" id="selectedSlotDisplay" readonly style="background:var(--bg);" />
+    </div>
+    <button class="submit-btn" onclick="placeOrder()">✅ Confirm & Get QR Code</button>
+  </div>
+</div>
+
+<!-- QR SUCCESS MODAL -->
+<div class="overlay" id="qrOverlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeQR()">✕</button>
+    <div class="qr-section">
+      <div class="badge">✅ Order Confirmed!</div>
+      <h2>Your QR Code</h2>
+      <p>Show this QR code at the canteen counter to collect your food.</p>
+      <canvas id="qrCanvas"></canvas>
+      <div class="order-info" id="orderSummary"></div>
+      <button class="submit-btn" onclick="closeQR()">Done 🎉</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+
+const menuItems = [
+  { id:1, name:"Veg Burger",     cat:"Burgers",  price:60,  emoji:"🍔", desc:"Crispy patty with fresh veggies & sauces" },
+  { id:2, name:"Chicken Burger", cat:"Burgers",  price:90,  emoji:"🍔", desc:"Juicy grilled chicken with coleslaw" },
+  { id:3, name:"Paneer Wrap",    cat:"Wraps",    price:75,  emoji:"🌯", desc:"Spiced paneer with mint chutney" },
+  { id:4, name:"Egg Wrap",       cat:"Wraps",    price:65,  emoji:"🌯", desc:"Scrambled egg with peppers & cheese" },
+  { id:5, name:"Veg Noodles",    cat:"Noodles",  price:70,  emoji:"🍜", desc:"Stir-fried noodles with fresh vegetables" },
+  { id:6, name:"Chicken Noodles",cat:"Noodles",  price:95,  emoji:"🍜", desc:"Spicy chicken schezwan noodles" },
+  { id:7, name:"French Fries",   cat:"Snacks",   price:45,  emoji:"🍟", desc:"Crispy golden fries with ketchup" },
+  { id:8, name:"Samosa (2pcs)",  cat:"Snacks",   price:30,  emoji:"🥟", desc:"Classic crispy samosa with chutney" },
+  { id:9, name:"Cold Coffee",    cat:"Drinks",   price:55,  emoji:"☕", desc:"Chilled blended coffee with milk" },
+  { id:10,name:"Fresh Lime Soda",cat:"Drinks",   price:40,  emoji:"🍋", desc:"Refreshing lime soda, sweet or salted" },
+  { id:11,name:"Masala Dosa",    cat:"South Indian", price:80, emoji:"🫓", desc:"Crispy dosa with sambar & coconut chutney" },
+  { id:12,name:"Idli Sambar",    cat:"South Indian", price:50, emoji:"🫓", desc:"Soft idlis with hot sambar (3 pcs)" },
+];
+
+const timeSlots = [
+  { id:"s1", label:"12:00 PM – 12:15 PM", full:false },
+  { id:"s2", label:"12:15 PM – 12:30 PM", full:false },
+  { id:"s3", label:"12:30 PM – 12:45 PM", full:true  },
+  { id:"s4", label:"12:45 PM – 1:00 PM",  full:false },
+  { id:"s5", label:"1:00 PM – 1:15 PM",   full:false },
+  { id:"s6", label:"1:15 PM – 1:30 PM",   full:false },
+  { id:"s7", label:"4:00 PM – 4:15 PM",   full:false },
+  { id:"s8", label:"4:15 PM – 4:30 PM",   full:false },
+];
+
+let cart = {};
+let selectedSlot = null;
+let activeCategory = "All";
+let orders = JSON.parse(localStorage.getItem("qb_orders") || "[]");
+let orderCounter = orders.length + 1;
+
+// ── INIT ──────────────────────────────────────────────────
+
+function init() {
+  renderSlots();
+  renderCategoryFilter();
+  renderMenu();
+  updateCartCount();
+}
+
+// ── SLOTS ─────────────────────────────────────────────────
+
+function renderSlots() {
+  const grid = document.getElementById("slotsGrid");
+  grid.innerHTML = timeSlots.map(s => `
+    <button
+      class="slot-btn ${s.full ? "full" : ""} ${selectedSlot === s.id ? "active" : ""}"
+      onclick="${s.full ? "" : `selectSlot('${s.id}')`}"
+      ${s.full ? "disabled" : ""}
+    >
+      ${s.label} ${s.full ? "(Full)" : ""}
+    </button>
+  `).join("");
+}
+
+function selectSlot(id) {
+  selectedSlot = id;
+  renderSlots();
+  showToast("⏰ Time slot selected!");
+}
+
+function getSlotLabel() {
+  const s = timeSlots.find(s => s.id === selectedSlot);
+  return s ? s.label : "";
+}
+
+// ── CATEGORIES & MENU ─────────────────────────────────────
+
+function renderCategoryFilter() {
+  const cats = ["All", ...new Set(menuItems.map(i => i.cat))];
+  document.getElementById("categoryFilter").innerHTML = cats.map(c => `
+    <button class="cat-btn ${c === activeCategory ? "active" : ""}" onclick="filterCat('${c}')">${c}</button>
+  `).join("");
+}
+
+function filterCat(cat) {
+  activeCategory = cat;
+  renderCategoryFilter();
+  renderMenu();
+}
+
+function renderMenu() {
+  const items = activeCategory === "All" ? menuItems : menuItems.filter(i => i.cat === activeCategory);
+  document.getElementById("menuGrid").innerHTML = items.map(item => {
+    const qty = cart[item.id] || 0;
+    return `
+      <div class="menu-card">
+        <div class="menu-img">${item.emoji}</div>
+        <div class="menu-body">
+          <div class="menu-name">${item.name}</div>
+          <div class="menu-desc">${item.desc}</div>
+          <div class="menu-footer">
+            <span class="price">₹${item.price}</span>
+            ${qty === 0
+              ? `<button class="add-btn" onclick="addToCart(${item.id})">+ Add</button>`
+              : `<div class="qty-control">
+                   <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+                   <span class="qty-num">${qty}</span>
+                   <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+                 </div>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// ── CART ──────────────────────────────────────────────────
+
+function addToCart(id) {
+  cart[id] = (cart[id] || 0) + 1;
+  updateCartCount();
+  renderMenu();
+  showToast("✅ Added to cart!");
+}
+
+function changeQty(id, delta) {
+  cart[id] = (cart[id] || 0) + delta;
+  if (cart[id] <= 0) delete cart[id];
+  updateCartCount();
+  renderMenu();
+  if (document.getElementById("cartOverlay").classList.contains("open")) renderCartModal();
+}
+
+function updateCartCount() {
+  const total = Object.values(cart).reduce((a, b) => a + b, 0);
+  document.getElementById("cartCount").textContent = total;
+}
+
+function getCartItems() {
+  return Object.entries(cart).map(([id, qty]) => {
+    const item = menuItems.find(i => i.id == id);
+    return { ...item, qty, subtotal: item.price * qty };
+  });
+}
+
+function getCartTotal() {
+  return getCartItems().reduce((a, i) => a + i.subtotal, 0);
+}
+
+function openCart() {
+  renderCartModal();
+  document.getElementById("cartOverlay").classList.add("open");
+}
+
+function closeCart() {
+  document.getElementById("cartOverlay").classList.remove("open");
+}
+
+function renderCartModal() {
+  const items = getCartItems();
+  const total = getCartTotal();
+  const itemsEl = document.getElementById("cartItems");
+  const footerEl = document.getElementById("cartFooter");
+
+  if (items.length === 0) {
+    itemsEl.innerHTML = `<div class="empty"><div class="empty-icon">🛒</div>Your cart is empty.<br>Add some items from the menu!</div>`;
+    footerEl.innerHTML = "";
+    return;
+  }
+
+  itemsEl.innerHTML = items.map(i => `
+    <div class="cart-item">
+      <div>
+        <div class="cart-item-name">${i.emoji} ${i.name}</div>
+        <div style="font-size:.82rem;color:var(--muted);">₹${i.price} × ${i.qty}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="cart-item-price">₹${i.subtotal}</span>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQty(${i.id},-1)">−</button>
+          <span class="qty-num">${i.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${i.id},1)">+</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  footerEl.innerHTML = `
+    <div class="cart-total"><span>Total</span><span>₹${total}</span></div>
+    <button class="submit-btn" style="margin-top:16px;" onclick="goToCheckout()">Proceed to Checkout →</button>
+  `;
+}
+
+// ── CHECKOUT ──────────────────────────────────────────────
+
+function goToCheckout() {
+  if (getCartItems().length === 0) { showToast("🛒 Cart is empty!"); return; }
+  if (!selectedSlot) { showToast("⏰ Please select a time slot first!"); closeCart(); return; }
+  document.getElementById("selectedSlotDisplay").value = getSlotLabel();
+  closeCart();
+  document.getElementById("checkoutOverlay").classList.add("open");
+}
+
+function closeCheckout() {
+  document.getElementById("checkoutOverlay").classList.remove("open");
+}
+
+function placeOrder() {
+  const name  = document.getElementById("userName").value.trim();
+  const uid   = document.getElementById("userId").value.trim();
+  const phone = document.getElementById("userPhone").value.trim();
+
+  if (!name || !uid || !phone) { showToast("⚠️ Please fill all fields!"); return; }
+  if (!/^\d{10}$/.test(phone)) { showToast("⚠️ Enter valid 10-digit phone number!"); return; }
+
+  const orderId = "QB-" + String(orderCounter++).padStart(5, "0");
+  const order = {
+    id: orderId,
+    name, uid, phone,
+    slot: getSlotLabel(),
+    items: getCartItems(),
+    total: getCartTotal(),
+    status: "pending",
+    time: new Date().toLocaleString()
+  };
+
+  orders.push(order);
+  localStorage.setItem("qb_orders", JSON.stringify(orders));
+
+  closeCheckout();
+  showQR(order);
+
+  cart = {};
+  selectedSlot = null;
+  updateCartCount();
+  renderMenu();
+  renderSlots();
+}
+
+// ── QR CODE ───────────────────────────────────────────────
+
+function showQR(order) {
+  document.getElementById("qrOverlay").classList.add("open");
+
+  const qrData = JSON.stringify({
+    id: order.id,
+    name: order.name,
+    slot: order.slot,
+    total: order.total
+  });
+
+  QRCode.toCanvas(document.getElementById("qrCanvas"), qrData, {
+    width: 200,
+    margin: 2,
+    color: { dark: "#2d3748", light: "#ffffff" }
+  }, err => { if (err) console.error(err); });
+
+  document.getElementById("orderSummary").innerHTML = `
+    <div style="text-align:center;margin-bottom:12px;">
+      <span class="order-id">${order.id}</span>
+    </div>
+    <div><strong>Name:</strong> ${order.name}</div>
+    <div><strong>ID:</strong> ${order.uid}</div>
+    <div><strong>Slot:</strong> ${order.slot}</div>
+    <div><strong>Items:</strong> ${order.items.map(i => `${i.qty}× ${i.name}`).join(", ")}</div>
+    <div><strong>Total:</strong> ₹${order.total}</div>
+    <div><strong>Placed:</strong> ${order.time}</div>
+  `;
+}
+
+function closeQR() {
+  document.getElementById("qrOverlay").classList.remove("open");
+  renderMyOrders();
+}
+
+// ── MY ORDERS ─────────────────────────────────────────────
+
+function renderMyOrders() {
+  const list = document.getElementById("myOrdersList");
+  const stored = JSON.parse(localStorage.getItem("qb_orders") || "[]");
+
+  if (stored.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📋</div>No orders yet.<br>Place your first order!</div>`;
+    return;
+  }
+
+  list.innerHTML = [...stored].reverse().map(o => `
+    <div style="background:var(--card);border-radius:var(--radius);border:1px solid var(--border);padding:20px;margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-family:monospace;font-weight:800;font-size:1.1rem;color:var(--primary)">${o.id}</span>
+        <span style="background:${o.status==='ready'?'var(--accent)':'#ed8936'};color:#fff;border-radius:50px;padding:3px 12px;font-size:.8rem;font-weight:700;">
+          ${o.status === "ready" ? "✅ Ready" : "⏳ Preparing"}
+        </span>
+      </div>
+      <div style="font-size:.88rem;color:var(--muted);margin-bottom:8px;">${o.time}</div>
+      <div style="font-size:.9rem;margin-bottom:6px;"><strong>Slot:</strong> ${o.slot}</div>
+      <div style="font-size:.9rem;margin-bottom:6px;">${o.items.map(i=>`${i.qty}× ${i.name}`).join(", ")}</div>
+      <div style="font-weight:700;color:var(--primary);">₹${o.total}</div>
+    </div>
+  `).join("");
+}
+
+// ── CANTEEN SCANNER ───────────────────────────────────────
+
+function lookupOrder() {
+  const input = document.getElementById("scanInput").value.trim().toUpperCase();
+  const stored = JSON.parse(localStorage.getItem("qb_orders") || "[]");
+  const order = stored.find(o => o.id === input);
+  const resultEl = document.getElementById("scannedOrder");
+
+  if (!order) {
+    resultEl.style.display = "block";
+    resultEl.style.borderColor = "#fc8181";
+    resultEl.innerHTML = `
+      <h3 style="color:#e53e3e;">❌ Order Not Found</h3>
+      <p style="color:var(--muted);font-size:.9rem;">No order found for ID: <strong>${input}</strong></p>
+    `;
+    return;
+  }
+
+  resultEl.style.display = "block";
+  resultEl.style.borderColor = "var(--accent)";
+  resultEl.innerHTML = `
+    <h3>✅ Order Found</h3>
+    <div style="margin-bottom:12px;">
+      <div><strong>Order ID:</strong> <span style="font-family:monospace;font-weight:800;">${order.id}</span></div>
+      <div><strong>Customer:</strong> ${order.name}</div>
+      <div><strong>User ID:</strong> ${order.uid}</div>
+      <div><strong>Pickup Slot:</strong> ${order.slot}</div>
+      <div><strong>Status:</strong>
+        <span style="color:${order.status==='ready'?'var(--accent)':'#ed8936'};font-weight:700;">
+          ${order.status === "ready" ? "✅ Ready / Collected" : "⏳ Pending"}
+        </span>
+      </div>
+    </div>
+    <div style="font-size:.9rem;font-weight:600;margin-bottom:8px;">Items:</div>
+    ${order.items.map(i => `
+      <div class="scanned-item">
+        <span>${i.emoji} ${i.name} × ${i.qty}</span>
+        <span>₹${i.subtotal}</span>
+      </div>
+    `).join("")}
+    <div style="display:flex;justify-content:space-between;font-weight:700;padding:10px 0 0;">
+      <span>Total</span><span style="color:var(--primary);">₹${order.total}</span>
+    </div>
+    ${order.status !== "ready"
+      ? `<button class="mark-ready-btn" onclick="markReady('${order.id}')">✅ Mark as Collected</button>`
+      : `<div style="text-align:center;color:var(--accent);font-weight:700;margin-top:12px;">Food Collected ✓</div>`
+    }
+  `;
+}
+
+function markReady(orderId) {
+  const stored = JSON.parse(localStorage.getItem("qb_orders") || "[]");
+  const idx = stored.findIndex(o => o.id === orderId);
+  if (idx !== -1) {
+    stored[idx].status = "ready";
+    localStorage.setItem("qb_orders", JSON.stringify(stored));
+    orders = stored;
+    showToast("✅ Order marked as collected!");
+    lookupOrder();
+  }
+}
+
+// ── TABS ──────────────────────────────────────────────────
+
+function switchTab(page, btn) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("page-" + page).classList.add("active");
+  btn.classList.add("active");
+  if (page === "orders") renderMyOrders();
+}
+
+// ── TOAST ─────────────────────────────────────────────────
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// ── START ─────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
